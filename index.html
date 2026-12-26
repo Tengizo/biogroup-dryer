@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>საშრობის 3D კალკულატორი</title>
+<meta name="claude:search" content="Interactive 3D model and calculator of a herb floor dryer with a gas furnace, in Georgian and English. Pick outside temperature, herb weight, airflow and how much air is returned; scrub through the drying hours and read pressure, air speed and temperature at every place on the model, plus gas, electricity, hours and cost. Simulator, digital twin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#e9eef0;--sheet:#fbfcfc;--ink:#17262f;--soft:#51626d;--rule:#c8d2d6;--accent:#0f5e73;--tint:#eef2f3;
+--fresh:#1f7fd6;--hot:#d63a22;--wet:#8445b5;--flue:#5f5a55;--herb:#4c7a33;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 "Noto Sans Georgian","Helvetica Neue",Arial,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 430px;height:100%}
+.stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.scene{position:relative;overflow:hidden}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:absolute;left:16px;right:16px;top:12px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.top button{pointer-events:auto}
+h1{margin:0;font-size:22px;line-height:1.15;font-weight:700;background:rgba(233,238,240,.88);border-radius:6px;padding:5px 9px;margin:-2px 0 0 -9px}
+.btns{display:flex;gap:6px;flex:none}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+#metric{position:absolute;left:16px;top:58px}
+#metric button{min-height:40px;padding:5px 10px}
+#scale{position:absolute;left:16px;top:106px;font-size:13px;background:rgba(251,252,252,.93);border-radius:5px;padding:5px 9px;width:230px}
+#scale i{display:block;height:9px;border-radius:3px;margin-bottom:2px}
+#scale span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+#scale[hidden]{display:none}
+#cap{position:absolute;left:16px;right:16px;bottom:12px;max-width:600px;background:rgba(251,252,252,.95);border:1px solid var(--rule);border-radius:6px;padding:9px 13px}
+#cap b{display:block}#cap[hidden]{display:none}
+#fail{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.25;font-weight:600;padding:3px 7px;border-radius:5px;background:rgba(251,252,252,.94);border:1.5px solid var(--c,var(--ink));color:var(--ink);pointer-events:none;will-change:transform}
+.lb small{display:block;font-size:13px;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
+.lb small.v{font-size:15px;font-weight:700;color:var(--ink)}
+.time{background:var(--sheet);border-top:1px solid var(--rule);padding:9px 16px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center}
+#play{grid-row:span 2;width:52px;height:52px;padding:0;display:grid;place-items:center;background:var(--accent);border-color:var(--accent);color:#fff}
+#play svg{width:20px;height:20px;fill:currentColor}
+#now{display:flex;flex-wrap:wrap;gap:0 16px;font-size:14px;font-variant-numeric:tabular-nums}
+#now b{font-size:16px}
+.track{position:relative;height:60px}
+#chart{position:absolute;inset:0;width:100%;height:46px;display:block}
+#chart text{font:500 13px "Noto Sans Georgian",Arial,sans-serif;fill:var(--soft)}
+#time{position:absolute;left:-9px;width:calc(100% + 18px);bottom:0;margin:0}
+input[type=range]{width:100%;height:30px;accent-color:var(--accent);cursor:pointer;margin:0}
+.rail{background:var(--sheet);border-left:1px solid var(--rule);overflow-y:auto;padding:16px;display:grid;gap:24px;align-content:start}
+h2{margin:0 0 8px;font-size:17px;line-height:1.25;font-weight:700}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-height:44px;padding:7px 11px;cursor:pointer;text-align:left;line-height:1.25}
+button:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:10px}
+.big strong{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span,.small span{color:var(--soft);font-size:14px}
+.small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}
+.small strong{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.f{display:grid;gap:12px}
+.f label,.lab{display:grid;grid-template-columns:1fr auto;column-gap:10px;font-size:14px;align-items:baseline}
+.f label b{font-variant-numeric:tabular-nums;font-size:16px}
+.f label input[type=range],.f label select{grid-column:1/-1}
+select,input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:5px;min-height:44px;padding:6px 9px;width:100%}
+.f label input[type=number]{width:110px}
+#plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+[hidden]{display:none!important}
+details{border:1px solid var(--rule);border-radius:6px;padding:0 12px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details[open]{padding-bottom:12px}
+ul.msg{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.msg li{padding:7px 10px;border-radius:5px;background:#e8f0e2}
+.msg li.bad{background:#fbe4de}
+.bar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 62px;gap:8px;align-items:center;margin:5px 0;font-size:14px;line-height:1.25}
+.bar i{display:block;height:15px;border-radius:3px;background:var(--c,var(--accent))}
+.bar span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.sum{border-top:1px solid var(--rule);padding-top:6px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+td,th{padding:7px 0 7px 8px;border-top:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:500;color:var(--soft);border-top:0;vertical-align:bottom}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+tr.on td{font-weight:700;background:var(--tint)}
+td button{min-height:36px;padding:3px 8px;width:100%}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ol button{width:100%;display:grid;grid-template-columns:22px 1fr;gap:8px;border-color:transparent;background:var(--tint)}
+.key{display:grid;gap:6px;margin:0 0 12px;padding:0;list-style:none;font-size:14px}
+.key li{display:grid;grid-template-columns:16px 1fr;gap:9px}
+.key li::before{content:"";width:16px;height:16px;border-radius:4px;background:var(--c);margin-top:3px}
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 370px}}
+@media(max-width:860px){
+html,body{height:auto}.app{display:block;height:auto}
+.stage{position:sticky;top:0;z-index:3;height:56vh;min-height:360px;box-shadow:0 2px 0 var(--rule)}
+.rail{border-left:0;overflow:visible;position:relative;z-index:1}
+h1{font-size:16px;padding:4px 8px}.top{left:10px;right:10px;top:8px}
+.btns button{min-height:40px;padding:4px 9px}
+#metric{left:8px;right:8px;top:52px}#metric button{min-height:36px;padding:3px 8px;font-size:13px}
+#scale{top:94px;left:8px;width:170px}
+.time{padding:6px 12px;gap:0 10px}#now{gap:0 10px;font-size:13px}#now b{font-size:14px}
+#play{width:44px;height:44px}.track{height:30px}#chart{display:none}
+#cap{left:8px;right:8px;bottom:8px;padding:7px 10px;font-size:14px}
+#scale{display:none}#time{left:0;width:100%}h1{font-size:14px;max-width:190px}
+.lb{padding:2px 5px;font-size:12px}.lb.minor{display:none!important}.lb small.v{display:inline;margin-left:5px;font-size:13px}.lb small{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="stage" id="stage">
+ <div class="scene">
+  <div id="view" role="img" aria-label="Dryer 3D model with pressure, speed and temperature at each place"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="fail" data-t="fail"></div>
+  <div class="top"><h1 data-t="title"></h1><div class="btns"><button type="button" id="home" data-t="home"></button><button type="button" id="lang">EN</button></div></div>
+  <div class="seg" id="metric"></div>
+  <div id="scale" hidden><i></i><span><b id="scA"></b><b id="scB"></b></span></div>
+  <div id="cap" aria-live="polite" hidden><b id="capT"></b><span id="capB"></span></div>
+ </div>
+ <div class="time"><button type="button" id="play"></button><div id="now"></div>
+  <div class="track"><svg id="chart" aria-hidden="true"></svg><input type="range" id="time" min="0" max="1000" value="120" aria-label="Time"></div></div>
+</div>
+<aside class="rail">
+ <section><h2 data-t="hRes"></h2><div class="big" id="big"></div><div class="small" id="small"></div><p class="note" id="margin"></p></section>
+ <section><h2 data-t="hIn"></h2><div class="f" id="form">
+  <label><span data-t="iTo"></span><b id="to_"></b><input type="range" id="to" min="-10" max="35" value="20"></label>
+  <label><span data-t="iKg"></span><b id="kg_"></b><input type="range" id="kg" min="200" max="3000" step="50" value="1000"></label>
+  <label><span data-t="iCrop"></span><select id="crop"></select></label>
+  <label><span data-t="iQ"></span><b id="q_"></b><input type="range" id="q" min="5000" max="14000" step="250" value="10000"></label>
+  <label><span data-t="iSet"></span><b id="set_"></b><input type="range" id="set" min="35" max="70" value="60"></label>
+  <div><div class="lab"><span data-t="iPlan"></span></div><div id="plan"></div></div>
+  <label id="wFix"><span data-t="iR"></span><b id="r_"></b><input type="range" id="r" min="0" max="95" step="5" value="70"></label>
+  <div class="three" id="wSteps"><label><span data-t="s0"></span><b id="r1_"></b><input type="range" id="r1" min="0" max="95" step="5" value="60"></label><label><span data-t="s1"></span><b id="r2_"></b><input type="range" id="r2" min="0" max="95" step="5" value="80"></label><label><span data-t="s2"></span><b id="r3_"></b><input type="range" id="r3" min="0" max="95" step="5" value="90"></label></div>
+  <p class="note" id="planSay" style="margin:0"></p>
+  <details><summary data-t="more"></summary><div class="f">
+   <label><span data-t="iFan"></span><select id="fan"></select></label>
+   <label><span data-t="iPip"></span><select id="pip"></select></label>
+   <label><span data-t="iMesh"></span><select id="mesh"></select></label>
+   <label><span data-t="iMc"></span><b id="mc_"></b><input type="range" id="mc" min="50" max="88" value="82"></label>
+   <label><span data-t="iRh"></span><b id="rh_"></b><input type="range" id="rh" min="20" max="100" step="5" value="60"></label>
+   <label><span data-t="iGp"></span><input type="number" id="gp" min="0" step="0.05" value="1.25" inputmode="decimal"></label>
+   <label><span data-t="iEp"></span><input type="number" id="ep" min="0" step="0.01" value="0.36" inputmode="decimal"></label>
+   <button type="button" id="reset" data-t="reset"></button></div></details>
+ </div></section>
+ <section><h2 data-t="hMsg"></h2><ul class="msg" id="msg"></ul></section>
+ <section><h2 id="hNow"></h2><div class="small" id="burn"></div></section>
+ <section><h2 data-t="hBars"></h2><div id="bars"></div><p class="note" data-t="barsSay"></p></section>
+ <section><h2 data-t="hTab"></h2><table id="tab"></table><p class="note" data-t="tabSay"></p></section>
+ <section><h2 data-t="hCmp"></h2><table id="cmp"></table><p class="note" data-t="cmpSay"></p></section>
+ <section><h2 data-t="hFan"></h2><p style="margin:0 0 8px" id="fanSay"></p><table id="fans"></table><p class="note" data-t="fanNote"></p></section>
+ <section><h2 data-t="hSteps"></h2><ol id="steps"></ol></section>
+ <section><h2 data-t="hShow"></h2><ul class="key"><li style="--c:var(--fresh)" data-t="kFresh"></li><li style="--c:var(--hot)" data-t="kHot"></li><li style="--c:var(--wet)" data-t="kWet"></li><li style="--c:var(--flue)" data-t="kFlue"></li></ul><div class="tog" id="tog"></div></section>
+ <section><h2 data-t="hNote"></h2><div id="notes"></div></section>
+</aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+'use strict';
+const $=i=>document.getElementById(i);
+/* ---------------------------------------------------------------- model
+   Same physics as facilities/dryers/air_heat_model.py: 950 m, 23.75 m2 floor, 116.3 kW into the air.
+   New here: the loop is split into places, so every place has its own pressure against outside. */
+const P=90400,AB=23.75,QF=116.3,UA=.10,CAP=.85,KWH=8.57,AD=Math.PI/16,EL=.8827;
+const ps=t=>610.94*Math.exp(17.625*t/(t+243.04)),wsat=t=>{const p=ps(t);return p<.9*P?.622*p/(P-p):9},wof=(t,r)=>{const p=r*ps(t);return .622*p/(P-p)},rhOf=(t,w)=>w*P/(.622+w)/ps(t);
+const H=(t,w)=>1.006*t+w*(2501+1.86*t),tof=(h,w)=>(h-2501*w)/(1.006+1.86*w),rho=(t,w=.01)=>P/(287.05*(t+273.15)*(1+1.608*w))*(1+w);
+const twb=(t,w)=>{const h=H(t,w);let x=Math.min(t,12+t*.35);for(let i=0;i<7;i++){const f=H(x,wsat(x))-h,g=(H(x+.05,wsat(x+.05))-h-f)/.05;x=Math.min(t,x-f/g)}return x};
+const area=(d,w)=>Math.PI/4*((d-2*w)/1000)**2,PIPES={180:area(273,6)+4*area(180,6),159:area(273,6)+4*area(159,6),194:area(273,6)+4*area(194,6),0:area(273,6)};
+/* catalogue end points: m3/h, m3/h, Pa, Pa, motor kW */
+const FANS={'5A':[7728,15445,3187,2019,11],'7.1A':[12676,20513,1573,1168,11],'4.5A':[5712,10562,2554,1673,7.5],'6.3A':[7729,15458,1256,798,5.5]};
+/* resistance, exponent, kg fresh per m3 of layer, drying constant at 60 C, thickness factor, usual moisture */
+const CROPS={nettle:[2000,1.5,150,1,1.2,82],light:[1400,1.5,120,.8,1.2,70],hip:[936,1.75,500,.12,1.15,58]};
+const cat=(f,Q)=>{const[a,b,p,q]=FANS[f],u=(Q-a)/(b-a);return u<0?p*(1+.03*Math.min(1,-u)):q+(p-q)*(1-.046*u-.954*u*u)};
+const eta=(f,Q,s)=>{const x=Q/s/(.5*(FANS[f][0]+FANS[f][1]));return Math.max(.45,.84*(1-.6*(x-1)**2))};
+const FLAP=[[0,.2],[10,.52],[20,1.54],[30,3.9],[40,10.8],[50,32.6],[60,118],[70,751],[80,5000]];
+const flapAng=k=>{if(k<=.2)return 0;for(let i=1;i<FLAP.length;i++)if(k<FLAP[i][1]){const[a,x]=FLAP[i-1],[b,y]=FLAP[i];return a+(b-a)*Math.log(k/x)/Math.log(y/x)}return 90};
+const RHX=[-10,-5,0,5,10,15,20,25,30,35],RHY=[.85,.85,.85,.85,.8,.7,.6,.5,.45,.4];
+const rhAuto=t=>{let i=0;while(i<8&&t>RHX[i+1])i++;return RHY[i]+(RHY[i+1]-RHY[i])*(t-RHX[i])/5};
+
+/* pressure round the loop. Q m3/h at the fan, f share leaving, T temperatures */
+function loop(I,Q,f,T){
+  const G=Q/3600*rho(T.Tm),q2=(G/1.068*.36)**2,d=(K,A,g,r)=>K*.5*g*g/r/A/A,dT=T.Ts-T.Tm,r0=rho(T.To,.006),rm=rho(T.Tm),r2=rho(T.Tm+.25*dT),r3=rho(T.Tm+.65*dT),rs=rho(T.Ts),rx=rho(T.Tx,.02),C=CROPS[I.crop],v=G/rs/AB,Ap=PIPES[I.pip];
+  const L={fanin:30*q2,inl:d(1.1,.14,G,rm),outer:d(1.2,.346,G,r2),pas:d(1.6,Ap,G,r2),inner:d(.8,.22,G,r3),out:d(.8,.14,G,rs),sup:d(1,AD,G,rs)+35*q2,bed:C[0]*I.lay*v**C[1],mesh:(I.dirty?90:10)*q2,exit:d(.6,AD,G,rx)};
+  const back=d(1.6,AD,G*(1-f),rx),fresh=d(1.3,AD,G*f,r0),exh=d(2.3,AD,G*f,rx),br=Math.max(back,fresh+exh);
+  L.back=br;const sum=Object.values(L).reduce((a,b)=>a+b,0),p={};
+  p.C=-fresh;p.J=-fresh;p.in=p.J-L.fanin;p.A1=p.in+sum;p.ring1=p.A1-L.inl-L.outer;p.pas=p.ring1-L.pas;p.ring2=p.pas-L.inner;p.A3=p.ring2-L.out;p.under=p.A3-L.sup;p.over=p.under-L.bed;p.fork=p.over-L.mesh-L.exit;
+  const dyA=d(1,AD,G*Math.max(f,.001),rx),dyB=d(1,AD,G*Math.max(1-f,.001),rx);
+  const vel={C:G*f/r0/AD,in:G/rm/AD,A1:G/rm/.14,ring1:G/r2/.346,pas:G/r2/Ap,ring2:G/r3/.22,A3:G/rs/.14,duct:G/rs/AD,herb:v,exit:G/rx/AD,A:G*f/rx/AD,B:G*(1-f)/rx/AD};
+  return{L,p,vel,sum,G,furn:L.inl+L.outer+L.pas+L.inner+L.out,angA:f<.035?90:flapAng(.2+(br-fresh-exh)/dyA),angB:flapAng(.2+(br-back)/dyB),qOut:G*f/rx*3600,qIn:G*f/r0*3600}}
+/* share that leaves with both flaps wide open */
+function fMax(I,Q,T){let a=0,b=1;for(let i=0;i<16;i++){const f=(a+b)/2,G=1;const back=1.6*(1-f)**2/rho(T.Tx,.02),o=f*f*(1.3/rho(T.To,.006)+2.3/rho(T.Tx,.02));back>o?a=f:b=f}return a}
+function speed(fan,Q,dp,Tm){let a=.2,b=2;const r=rho(Tm)/1.2;for(let i=0;i<22;i++){const s=(a+b)/2;s*s*cat(fan,Q/s)*r>dp?b=s:a=s}return b}
+const power=(fan,Q,s,dp)=>Q/3600*dp/eta(fan,Q,s)/EL/1000;
+function qMax(I,f,T,fan=I.fan){let a=300,b=30000;const r=rho(T.Tm)/1.2;for(let i=0;i<24;i++){const Q=(a+b)/2;cat(fan,Q)*r>loop(I,Q,f,T).sum?a=Q:b=Q}return a}
+
+/* heat and water at one moment; Em = most the herb can give, kg/h */
+function steady(I,Q,r,Ts,Em,fan){
+  const To=I.To,wo=wof(To,I.rh),f=1-r;let Tm=To+r*(Ts-To)*.7,G,e,ws,wx,Tx,hm;
+  for(let i=0;i<8;i++){G=Q/3600*rho(Tm,wo)/(1+wo);const lim=Em/3600/G;let a=0,b=Math.min(.2,lim*1.0001);
+    const cap=e=>{const w=wo+r/f*e;return w<wsat(Ts)?CAP*Math.max(wsat(twb(Ts,w))-w,0):0};
+    if(cap(b)>=b)e=b;else for(let j=0;j<15;j++){e=(a+b)/2;e<cap(e)?a=e:b=e}
+    ws=wo+r/f*e;wx=ws+e;const t0=tof(H(Ts,ws),wx),hx=H(Ts,ws)-UA*((Ts+t0)/2-To)/G;Tx=tof(hx,wx);hm=f*H(To,wo)+r*hx;Tm=.4*Tm+.6*tof(hm,ws)}
+  Tm=tof(hm,ws);return{q:Math.max(0,G*(H(Ts,ws)-hm)-fan),Tm,Tx,To,E:e*G*3600,Ts,r,rhs:rhOf(Ts,ws),rhx:rhOf(Tx,wx),rhm:rhOf(Tm,ws)}}
+function hold(I,Q,r,Em,fan){const x=steady(I,Q,r,I.set,Em,fan);if(x.q<=QF)return x;let a=I.To,b=I.set;for(let i=0;i<11;i++){const m=(a+b)/2;steady(I,Q,r,m,Em,fan).q>QF?b=m:a=m}return steady(I,Q,r,a,Em,fan)}
+
+/* a whole batch. plan: {m:'fix',r} | {m:'steps',r:[a,b,c]} | {m:'auto'} */
+function batch(I,plan,kf=1){
+  const C=CROPS[I.crop],ds=I.kg*(1-I.mc),w0=I.mc/(1-I.mc),rows=[];let X=w0,t=0,gas=0,el=0,rhs=.1,st=0,Q=I.Q,fan=4,low=.59;
+  I.lay=I.kg/C[2]/AB;
+  const T0={To:I.To,Tm:I.To+12,Ts:I.set,Tx:I.set-20},lim=qMax(I,.4,T0);const capped=lim<Q;Q=Math.min(Q,lim);
+  low=1-fMax(I,Q,T0);
+  while(X>.1112&&t<96){
+    const k=kf*C[3]*Math.exp(-35000/8.314*(1/(I.set+273.15)-1/333.15))/C[4],Em=Math.max(k*ds*(X-.07*Math.sqrt(Math.max(rhs,.01)/(1-Math.min(rhs,.95)))),.5);let s;
+    if(plan.m==='auto'){s=hold(I,Q,low,Em,fan);if(s.rhx<.65){let a=low,b=.95;const z=hold(I,Q,b,Em,fan);if(z.rhx<=.65)s=z;else{for(let i=0;i<5;i++){const m=(a+b)/2,y=hold(I,Q,m,Em,fan);y.rhx<=.65?(a=m,s=y):b=m}}}}
+    else if(plan.m==='steps'){s=hold(I,Q,plan.r[st],Em,fan);if(st<2&&s.rhx<(st?.5:.65)){st++;s=hold(I,Q,plan.r[st],Em,fan)}}
+    else s=hold(I,Q,plan.r,Em,fan);
+    const n=loop(I,Q,1-s.r,s),sp=speed(I.fan,Q,n.sum,s.Tm),kw=power(I.fan,Q,sp,n.sum);fan=kw*EL;
+    let dt=X>w0*.5?.25:.2;const dX=s.E/ds;if(X-dX*dt<.1112)dt=(X-.1111)/dX;
+    rows.push({...s,t,X,m:X/(1+X),st,Q,n,sp,kw,gas:s.q/KWH,sum:gas});
+    gas+=s.q/KWH*dt;el+=kw*dt;t+=dt;X-=dX*dt;rhs=s.rhs}
+  return{t,gas,el,rows,dry:ds/.9,water:I.kg-ds/.9,Q,lim,capped,done:X<=.1113,low}}
+
+/* ---------------------------------------------------------------- text: [Georgian, English] */
+const TX={
+title:['საშრობის 3D კალკულატორი','Dryer 3D calculator'],home:['თავიდან','Reset view'],fail:['ამ ბრაუზერში 3D ვერ ჩაირთო. კალკულატორი მუშაობს.','3D could not start in this browser. The calculator still works.'],
+hRes:['ერთი ჩატვირთვა','One load'],hIn:['შეარჩიე','Choose'],hMsg:['შემოწმება','Checks'],hBars:['სად იკარგება წნევა','Where the pressure goes'],hTab:['ყველა ადგილი ცალკე','Every place'],hCmp:['რეცირკულაციის შედარება','Air return compared'],hFan:['რომელი ვენტილატორი','Which fan'],hSteps:['გავყვეთ ჰაერს','Follow the air'],hShow:['რა ჩანს მოდელზე','What the model shows'],hNote:['რა არის ზუსტი და რა არა','What is exact and what is not'],
+iTo:['გარეთ ტემპერატურა','Outside temperature'],iKg:['ნედლი მცენარე','Fresh herb'],iCrop:['რა მცენარეა','Which herb'],iQ:['ჰაერი საათში','Air per hour'],iSet:['ცხელი ჰაერი მცენარის ქვეშ','Hot air under the herb'],iPlan:['რამდენი ჰაერი ბრუნდება უკან','How much air is returned'],iR:['ბრუნდება','Returned'],
+s0:['სველი','Wet'],s1:['შუა','Middle'],s2:['მშრალი','Dry'],more:['დამატებითი პარამეტრები','More settings'],iFan:['ვენტილატორი','Fan'],iPip:['ღუმელის უკანა მილები','Rear pipes of the furnace'],iMesh:['ბადე საშრობის გასასვლელში','Mesh at the dryer outlet'],iMc:['წყალი ნედლ მცენარეში','Water in the fresh herb'],iRh:['ტენი გარეთ','Humidity outside'],iGp:['გაზი, ₾/მ³','Gas, GEL/m³'],iEp:['დენი, ₾/კვტ·სთ','Electricity, GEL/kWh'],reset:['საწყის მნიშვნელობებზე დაბრუნება','Back to the starting values'],
+barsSay:['ვენტილატორმა ეს ჯამი უნდა დაძლიოს. არჩეულ მომენტზეა გათვლილი.','The fan has to overcome this total. Calculated for the chosen moment.'],
+tabSay:['წნევა გარე ჰაერთან შედარებითაა. მინუსი ნიშნავს, რომ იქ იწოვს, პლუსი, რომ აწვება.','Pressure is against the outside air. Minus means suction, plus means it pushes out.'],
+cmpSay:['იგივე მცენარე, იგივე ამინდი. დააჭირე ხაზს, რომ აირჩიო. ₾ გაზია და დენი ერთად.','Same herb, same weather. Press a row to choose it. GEL is gas and electricity together.'],
+fanNote:['„მაქსიმუმი" სრულ ბრუნზეა, სველ მცენარეზე, ამ ღუმელით. ჩვენი გათვლაა, ქარხნის გრაფიკი არ გვაქვს.','"Most" is at full speed, wet herb, this furnace. Our calculation; we have no factory curve.'],
+kFresh:['სუფთა ჰაერი გარედან','Fresh air from outside'],kHot:['ცხელი, მშრალი ჰაერი','Hot, dry air'],kWet:['ნესტიანი ჰაერი მცენარიდან','Humid air off the herb'],kFlue:['გაზის ბოლი, ჰაერს არ ერევა','Flue gas, never mixes with the air']};
+let lang='ka';try{if(localStorage.getItem('dry3d-lang')==='en')lang='en'}catch(e){}
+const L=(k,e)=>lang==='ka'?k:e,t=k=>TX[k][lang==='ka'?0:1];
+const n0=x=>Math.round(x).toLocaleString('en-US'),n1=x=>x.toFixed(1),r10=x=>Math.abs(x)<100?Math.round(x):Math.round(x/10)*10,pa=x=>{const v=r10(x);return(v<0?'−':'')+Math.abs(v).toLocaleString('en-US')},h100=x=>n0(Math.round(x/100)*100),sp1=v=>v<1?v.toFixed(2):v.toFixed(v<10?1:0);
+const U=()=>({pa:L(' პა',' Pa'),ms:L(' მ/წმ',' m/s'),m3h:L(' მ³/სთ',' m³/h'),h:L(' სთ',' h'),kw:L(' კვტ',' kW'),kg:L(' კგ',' kg')});
+const cropN=()=>({nettle:L('ჭინჭარი, მკვრივი ფოთოლი','Nettle, dense leaf'),light:L('მსუბუქი: კრაზანა, უკვდავა','Light: St John\'s wort, immortelle'),hip:L('ასკილი','Rosehip')});
+const pipN=()=>({180:L('273 + ოთხი 180','273 + four 180'),159:L('273 + ოთხი 159','273 + four 159'),194:L('273 + ოთხი 194','273 + four 194'),0:L('მხოლოდ 273 (პირველი ნახაზი)','273 only (first drawing)')});
+const fanN=f=>f+', '+FANS[f][4]+L(' კვტ',' kW');
+const STEPS=()=>[[L('ვენტილატორი','Fan'),L('დაბრუნებულ და სუფთა ჰაერს ერთად იწოვს და ღუმელში აწვება. მის წინ წნევა მინუსია, მის მერე ყველაზე მაღალი მთელ წრეზე.','Pulls in returned and fresh air together and pushes it into the furnace. Before it the pressure is below zero, after it the highest in the loop.')],
+[L('ღუმელი','Furnace'),L('ჰაერი გარე ფენით მიდის უკან, ხუთი მილით გადადის შიდა ფენაში და ცეცხლის მილის გარშემო ბრუნდება წინ. ცეცხლს და ბოლს არ ეხება.','Air runs back in the outer layer, crosses to the inner layer through five pipes and returns around the fire tube. It never touches flame or flue gas.')],
+[L('მცენარის ქვეშ','Under the herb'),L('ცხელი ჰაერი მთელ იატაკზე იშლება, რომ ყველგან თანაბრად ავიდეს.','Hot air spreads under the whole floor so that it rises evenly.')],
+[L('მცენარეში','Through the herb'),L('აქ ჰაერი ძალიან ნელია. წყალი მიაქვს და თვითონ გრილდება.','Here the air is very slow. It takes the water and cools down.')],
+[L('გაყოფა: A და B','The fork: A and B'),L('გამოსასვლელში ბადე ფოთოლს იჭერს. მერე ნაწილი A-თი გარეთ გადის, დანარჩენი B-თი უკან ბრუნდება.','A mesh at the outlet holds the leaves back. Then part leaves through A and the rest returns through B.')],
+[L('სუფთა ჰაერი: C','Fresh air: C'),L('C სულ ღიაა. რამდენიც A-დან გავა, იმდენი თვითონ შემოვა.','C is always open. As much as leaves through A comes in by itself.')]];
+const NOTES=()=>[L('ყველაფერი გამოთვლილია, გაზომილი არაფერია. წნევა ±15-20%, ჰაერი ±10-15%, ტემპერატურა ±4-5 °C.','Everything is calculated, nothing measured. Pressure ±15-20%, airflow ±10-15%, temperature ±4-5 °C.'),
+L('ღუმელი ქარხნის ნახაზითაა: 350 × 400 შესასვლელი და გასასვლელი, 116 კვტ, უკან ხუთი მილი.','The furnace follows the factory drawing: 350 × 400 inlet and outlet, 116 kW, five rear pipes.'),
+L('შრობის სიჩქარე, განსაკუთრებით მსუბუქ მცენარეზე და ასკილზე, ვარაუდია. პირველი ჩატვირთვა აჩვენებს რეალურ საათებს.','Drying speed is an assumption, above all for light herbs and rosehip. The first load will show the real hours.'),
+L('მილები Ø500-ია. მილების გზა და დანადგარების ადგილი სქემაა, ამის მიხედვით ნუ დაჭრით.','Ducts are Ø500. Duct routes and machine positions are schematic, do not cut from them.'),
+L('სარქველის კუთხე მიახლოებითია: 0° ღიაა, 90° დაკეტილი. ადგილზე ტენის მიხედვით დააყენე.','Flap angles are approximate: 0° is open, 90° shut. Set them on site by humidity.')];
+
+/* ---------------------------------------------------------------- inputs */
+const NUM=['to','kg','q','set','r','r1','r2','r3','mc','rh','gp','ep'],SEL=['crop','fan','pip','mesh'],DEF={to:20,kg:1000,q:10000,set:60,r:70,r1:60,r2:80,r3:90,mc:82,rh:60,gp:1.25,ep:.36,crop:'nettle',fan:'5A',pip:'180',mesh:'0',plan:'steps',rhA:1,time:.12};
+let V0={...DEF};try{const s=JSON.parse(localStorage.getItem('dry3d-calc')||'{}');for(const k in DEF)if(typeof s[k]===typeof DEF[k])V0[k]=s[k]}catch(e){}
+const small=innerWidth<861;
+const S={step:-1,metric:small?'p':'all',air:true,names:true,cut:true,box:true,shed:true,play:!matchMedia('(prefers-reduced-motion: reduce)').matches,run:false};
+let B=null,R=null,share=.4,angA=0,angB=0,labelsDirty=true,cmpT=0;
+const inp=(o={})=>({crop:V0.crop,kg:V0.kg,mc:V0.mc/100,set:Math.max(V0.set,V0.to+1),To:V0.to,rh:V0.rh/100,Q:V0.q,pip:V0.pip,fan:V0.fan,dirty:V0.mesh==='1',lay:.3,...o});
+const planOf=p=>p==='auto'?{m:'auto'}:p==='steps'?{m:'steps',r:[V0.r1/100,V0.r2/100,V0.r3/100]}:{m:'fix',r:V0.r/100};
+const save=()=>{try{localStorage.setItem('dry3d-calc',JSON.stringify(V0))}catch(e){}};
+function fill(){
+  const op=(id,o)=>$(id).innerHTML=Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  op('crop',cropN());$('pip').innerHTML=['180','159','194','0'].map(k=>`<option value="${k}">${pipN()[k]}</option>`).join('');op('fan',Object.fromEntries(Object.keys(FANS).map(f=>[f,fanN(f)])));op('mesh',{0:L('სუფთა','Clean'),1:L('ნახევრად გაჭედილი','Half clogged')});
+  [...NUM,...SEL].forEach(k=>$(k).value=V0[k]);$('time').value=V0.time*1000}
+function shown(){const u=U(),p=k=>V0[k]+'%';
+  $('to_').textContent=V0.to+' °C';$('kg_').textContent=n0(V0.kg)+u.kg+', '+Math.round(V0.kg/CROPS[V0.crop][2]/AB*100)+L(' სმ ფენა',' cm layer');$('q_').textContent=n0(V0.q)+L(' მ³',' m³');$('set_').textContent=V0.set+' °C';['r','r1','r2','r3','mc'].forEach(k=>$(k+'_').textContent=p(k));$('rh_').textContent=V0.rh+'%'+(V0.rhA?L(', ამინდით',', by weather'):'');
+  $('wFix').hidden=V0.plan!=='fix';$('wSteps').hidden=V0.plan!=='steps';
+  document.querySelectorAll('[data-plan]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plan===V0.plan));
+  $('planSay').textContent={fix:L('ერთი და იგივე ციფრი ბოლომდე.','The same share to the end.'),steps:L('შენ ხელით ცვლი: შუაზე გადადი, როცა ტენი 65%-ზე ქვემოთ ჩამოვა, მშრალზე, როცა 50%-ზე ქვემოთ.','You switch by hand: to the middle when humidity falls below 65%, to dry below 50%.'),auto:L('სარქველი A თვითონ იჭერს გამოსულ ჰაერს 65% ტენზე.','Flap A keeps the leaving air at 65% humidity by itself.')}[V0.plan]}
+
+/* ---------------------------------------------------------------- results */
+function calc(){
+  if(V0.rhA){V0.rh=Math.round(rhAuto(V0.to)*20)*5;$('rh').value=V0.rh}
+  shown();B=batch(inp(),planOf(V0.plan));const slow=batch(inp(),planOf(V0.plan),.5),u=U(),gg=B.gas*V0.gp,ee=B.el*V0.ep;
+  const a=Math.round(B.t),b=Math.round(slow.t);
+  $('big').innerHTML=`<div><strong>${n0(B.gas)}${L(' მ³',' m³')}</strong><span>${L('გაზი','gas')}, ${n0(gg)} ₾</span></div><div><strong>${B.done?(a===b?a:a+'-'+b):'96+'}${u.h}</strong><span>${L('დრო: ჩქარი ან ნელი მცენარე','time: fast or slow herb')}</span></div>`;
+  $('small').innerHTML=[[n0(B.el)+L(' კვტ·სთ',' kWh'),L('დენი','electricity')+', '+n0(ee)+' ₾'],[n0(B.dry)+u.kg,L('მშრალი მცენარე','dry herb')],[n0(B.water)+u.kg,L('წყალი აორთქლდება','water evaporated')],[((gg+ee)/B.dry).toFixed(2)+' ₾',L('ენერგია 1 კგ მშრალზე','energy per dry kg')],[n1(B.gas/B.t)+u.m3h,L('გაზი საშუალოდ','gas on average')],[h100(B.Q)+u.m3h,L('ჰაერი','air')]].map(x=>`<div><strong>${x[0]}</strong><span>${x[1]}</span></div>`).join('');
+  $('margin').textContent=L(`ბიუჯეტში ჩადე დაახლოებით ${n0(B.gas*1.4)} მ³ გაზი (${n0(gg*1.4)} ₾): გახურება, გაპარვა და არათანაბარი ფენა 40%-ით მეტს მოითხოვს. ეს 40% ვარაუდია.`,`Budget about ${n0(B.gas*1.4)} m³ of gas (${n0(gg*1.4)} GEL): warm-up, leaks and an uneven layer need 40% more. That 40% is an assumption.`);
+  moment();fansTab();chart();clearTimeout(cmpT);cmpT=setTimeout(compare,120)}
+const rowAt=()=>{const x=V0.time*B.t;let i=0;while(i<B.rows.length-1&&B.rows[i+1].t<=x)i++;return B.rows[i]};
+const stName=r=>r.rhx>=.65?t('s0'):r.rhx>=.5?t('s1'):t('s2');
+/* places on the loop: key, name, pressure, speed, temperature */
+const places=()=>{const{p,vel:v}=R.n,To=V0.to,q=(a)=>R.Tm+a*(R.Ts-R.Tm);return[['C',L('სუფთა ჰაერი C','Fresh air C'),p.C,v.C,To],['in',L('ვენტილატორის წინ','Before the fan'),p.in,v.in,R.Tm],['A1',L('ღუმელის შესასვლელი','Furnace inlet'),p.A1,v.A1,R.Tm],['ring1',L('ღუმელის გარე ფენა','Furnace, outer layer'),p.ring1,v.ring1,q(.25)],['pas',L('ღუმელის უკანა მილები','Furnace, rear pipes'),p.pas,v.pas,q(.3)],['ring2',L('ღუმელის შიდა ფენა','Furnace, inner layer'),p.ring2,v.ring2,q(.65)],['A3',L('ღუმელის გასასვლელი','Furnace outlet'),p.A3,v.A3,R.Ts],['under',L('მცენარის ქვეშ','Under the herb'),p.under,v.herb,R.Ts],['over',L('მცენარის თავზე','Above the herb'),p.over,v.herb,R.Tx],['fork',L('გაყოფასთან','At the fork'),p.fork,v.exit,R.Tx],['A',L('A, გარეთ','A, out'),p.fork,v.A,R.Tx],['B',L('B, უკან','B, back'),p.J,v.B,R.Tx]]};
+function moment(){
+  R=rowAt();const u=U(),n=R.n,l=n.L,pct=Math.round(R.r*100),out=Math.max(0,1-R.r);
+  $('now').innerHTML=`<span><b>${n1(V0.time*B.t)} / ${n1(B.t)}${u.h}</b></span><span>${stName(R)}</span><span>${L('ბრუნდება','returned')} <b>${pct}%</b></span><span>${L('გაზი','gas')} <b>${n1(R.gas)}</b>${u.m3h}</span><span>${L('წყალი მცენარეში','water in herb')} <b>${n0(R.m*100)}%</b></span>`;
+  $('hNow').textContent=L('წვა და ვენტილატორი, ','Burner and fan, ')+n1(V0.time*B.t)+L(' საათზე',' h');
+  const load=R.q/QF;
+  $('burn').innerHTML=[[n1(R.gas)+u.m3h,L('გაზი ახლა','gas now')],[n0(R.q)+' / 116'+u.kw,L('სითბო ჰაერში','heat into the air')],[n0(R.gas*11.4)+u.m3h,L('ჰაერი სანთურას','air for the burner')],[n0(R.E)+L(' კგ/სთ',' kg/h'),L('წყალი აორთქლდება','water evaporates')],[n0(R.sp*50)+L(' ჰც',' Hz'),L('ვენტილატორის ბრუნი','fan speed')],[n1(R.kw)+u.kw,L('დენი ქსელიდან','power from the grid')],[n0(R.Ts)+' → '+n0(R.Tx)+' °C',L('მცენარეში შედის, გამოდის','into and out of the herb')],[n0(Math.min(1,R.rhx)*100)+'%',L('გამოსული ჰაერის ტენი','humidity leaving the herb')],['A '+n0(n.angA)+'°, B '+n0(n.angB)+'°',L('სარქველები','flaps')]].map(x=>`<div><strong>${x[0]}</strong><span>${x[1]}</span></div>`).join('');
+  const it=[[L('ღუმელი: შესასვლელი და გარე ფენა','Furnace: inlet, outer layer'),l.inl+l.outer,'--hot'],[L('ღუმელი: უკანა 5 მილი','Furnace: rear pipes'),l.pas,'--hot'],[L('ღუმელი: შიდა ფენა და გასასვლელი','Furnace: inner layer, outlet'),l.inner+l.out,'--hot'],[L('მილი საშრობამდე','Duct to the dryer'),l.sup,'--accent'],[L('მცენარის ფენა','Herb layer'),l.bed,'--herb'],[L('ბადე და გამოსასვლელი','Mesh and outlet'),l.mesh+l.exit,'--accent'],[L('გაყოფიდან ვენტილატორამდე','Fork to the fan'),l.back+l.fanin,'--wet']],mx=Math.max(...it.map(x=>x[1]));
+  if(V0.pip==='0')it[1][0]=L('ღუმელი: უკანა 1 მილი','Furnace: single rear pipe');
+  $('bars').innerHTML=it.map(x=>`<div class="bar" style="--c:var(${x[2]})"><span>${x[0]}</span><span><i style="width:${Math.max(1,x[1]/mx*100)}%"></i></span><span>${pa(x[1])}${u.pa}</span></div>`).join('')+`<div class="bar sum"><span>${L('ღუმელი ჯამში','Furnace in all')}</span><span></span><span>${pa(n.furn)}${u.pa}</span></div><div class="bar sum"><span>${L('მთელი წრე','Whole loop')}</span><span></span><span>${pa(n.sum)}${u.pa}</span></div>`;
+  $('tab').innerHTML=`<thead><tr><th>${L('ადგილი','Place')}</th><th>${L('წნევა, პა','Pressure, Pa')}</th><th>${L('სიჩქარე, მ/წმ','Speed, m/s')}</th><th>°C</th></tr></thead><tbody>`+places().map(x=>`<tr><td>${x[1]}</td><td>${pa(x[2])}</td><td>${sp1(x[3])}</td><td>${n0(x[4])}</td></tr>`).join('')+'</tbody>';
+  checks(load);angT={a:n.angA,b:n.angB};labelsDirty=true}
+let angT={a:0,b:0};const cur=()=>R;
+function checks(load){const m=[],bad=x=>m.push([x,1]),ok=x=>m.push([x,0]),lay=inp().kg/CROPS[V0.crop][2]/AB*100,v=R.n.vel.herb,wet=B.rows[0];
+  if(B.capped)bad(L(`${V0.fan} ამდენს ვერ უბერავს: მაქსიმუმი დაახლოებით ${h100(B.lim)} მ³/სთ. გათვლა ამ ციფრზეა.`,`The ${V0.fan} cannot blow that much: about ${h100(B.lim)} m³/h at most. The result uses that.`));
+  if(!B.done)bad(L('96 საათშიც ვერ გაშრება. უფრო ცხელი ჰაერი ან ნაკლები დაბრუნება უნდა.','Not dry even after 96 hours. It needs hotter air or less return.'));
+  if(wet.Ts<V0.set-1.5)bad(L(`სველ ეტაპზე ღუმელი ${V0.set} °C-ს ვერ აღწევს, მხოლოდ ${n0(wet.Ts)} °C-ს. მეტი დააბრუნე ან ჰაერი შეამცირე.`,`In the wet stage the furnace reaches only ${n0(wet.Ts)} °C, not ${V0.set}. Return more or blow less.`));
+  else ok(L(`ღუმელი ${V0.set} °C-ს იჭერს.`,`The furnace holds ${V0.set} °C.`));
+  if(lay>40)bad(L(`ფენა ${n0(lay)} სმ-ია. ქვედა გაშრება, ზედა სველი დარჩება: შუაში გადააბრუნე ან ორად გაყავი.`,`The layer is ${n0(lay)} cm. The bottom dries, the top stays wet: turn it halfway or split the load.`));
+  if(v>.17)bad(L('მცენარესთან 0.17 მ/წმ-ზე მეტია: მშრალი ფოთოლი შეიძლება აიწიოს. ბოლოში ჰაერი შეამცირე.','Over 0.17 m/s at the herb: dry leaf may lift. Blow less at the end.'));else if(v<.07)bad(L('მცენარესთან 0.07 მ/წმ-ზე ნაკლებია: ზედა ფენა დიდხანს სველი დარჩება.','Under 0.07 m/s at the herb: the top stays wet for long.'));else ok(L(`მცენარესთან ${v.toFixed(2)} მ/წმ, კარგია (0.07-0.17).`,`${v.toFixed(2)} m/s at the herb, good (0.07-0.17).`));
+  const tm=Math.max(...B.rows.map(r=>r.Tm));if(tm>70)bad(L(`ვენტილატორში ${n0(tm)} °C შედის, 70-ზე მეტი არ შეიძლება.`,`${n0(tm)} °C enters the fan, 70 is the limit.`));else ok(L(`ვენტილატორში ყველაზე ცხელი ${n0(tm)} °C შედის, ზღვარი 70-ია.`,`At most ${n0(tm)} °C enters the fan, the limit is 70.`));
+  if(B.rows.some(r=>r.rhm>1))bad(L('სუფთა და დაბრუნებული ჰაერი რომ შეერევა, ნისლი და წვეთი გაჩნდება.','Fog and drops form where fresh and returned air mix.'));
+  if(B.rows.some(r=>r.kw*EL>FANS[V0.fan][4]))bad(L('ძრავი გადატვირთულია.','The motor is overloaded.'));
+  if(load<.55)ok(L(`ახლა სითბოს მხოლოდ ${n0(load*100)}% სჭირდება, ამიტომ სანთურა ალბათ ჩაირთვება და გამოირთვება.`,`Only ${n0(load*100)}% of the heat is needed now, so the burner will probably cycle on and off.`));
+  if(1-R.r<.035||(R.r>.9&&R.rhx>.75))bad(L('თითქმის არაფერი გადის გარეთ და ტენი გროვდება.','Almost nothing leaves and moisture builds up.'));
+  m.sort((a,b)=>b[1]-a[1]);$('msg').innerHTML=m.map(x=>`<li class="${x[1]?'bad':''}">${x[0]}</li>`).join('')}
+let CMP=[];
+function compare(){const pl=[['fix',0],['fix',50],['fix',60],['fix',70],['fix',80],['fix',90],['steps'],['auto']];
+  CMP=pl.map(([m,r])=>{const b=batch(inp(),m==='fix'?{m,r:r/100}:planOf(m));return{m,r,g:b.gas,t:b.t,done:b.done,c:b.gas*V0.gp+b.el*V0.ep}});cmpDraw()}
+function cmpDraw(){$('cmp').innerHTML=`<thead><tr><th>${L('ბრუნდება','Returned')}</th><th>${L('გაზი, მ³','Gas, m³')}</th><th>₾</th><th>${L('საათი','Hours')}</th></tr></thead><tbody>`+CMP.map((x,i)=>`<tr class="${x.m===V0.plan&&(x.m!=='fix'||x.r===V0.r)?'on':''}"><td><button type="button" data-cmp="${i}">${x.m==='fix'?x.r+'%':x.m==='steps'?V0.r1+' / '+V0.r2+' / '+V0.r3+'%':L('ავტომატი','Automatic')}</button></td><td>${n0(x.g)}</td><td>${n0(x.c)}</td><td>${x.done?n1(x.t):'96+'}</td></tr>`).join('')+'</tbody>'}
+function fansTab(){const w=B.rows[0],f=1-w.r,I=inp({lay:V0.kg/CROPS[V0.crop][2]/AB});const X=Object.keys(FANS).map(k=>{const mx=qMax(I,f,w,k),n=loop(I,V0.q,f,w),s=speed(k,V0.q,n.sum,w.Tm);return{k,mx,s,kw:power(k,V0.q,s,n.sum)}});
+  $('fans').innerHTML=`<thead><tr><th>${L('ვენტილატორი','Fan')}</th><th>${L('მაქსიმუმი, მ³/სთ','Most, m³/h')}</th><th>${L('მარაგი','Reserve')}</th><th>${L('დენი','Power')}</th></tr></thead><tbody>`+X.map(x=>`<tr class="${x.k===V0.fan?'on':''}"><td>${fanN(x.k)}</td><td>${h100(x.mx)}</td><td>${x.mx<V0.q?L('არ ყოფნის','too weak'):'+'+n0((x.mx/V0.q-1)*100)+'%'}</td><td>${x.mx<V0.q?'·':n1(x.kw)+U().kw}</td></tr>`).join('')+'</tbody>';
+  const g=X.filter(x=>x.mx>=V0.q*1.15);
+  $('fanSay').textContent=X[0].mx>=V0.q*1.1?L('5A, 11 კვტ, 2,900 ბრუნი, სიჩქარის მართვით.','5A, 11 kW, 2,900 rpm, with a speed drive.')+' '+(g.length===1?L(`${n0(V0.q)} მ³/სთ-ზე მხოლოდ მას აქვს 15%-ზე მეტი მარაგი.`,`At ${n0(V0.q)} m³/h only this one has more than 15% in reserve.`):L('ყველაზე დიდი მარაგი აქვს, ჩვეულებრივ კი დაბალ ბრუნზე იმუშავებს.','It has the largest reserve and normally runs slower.')):L('ამდენ ჰაერს ამ ღუმელში მარაგით ვერცერთი ვერ გაატარებს. ჰაერი შეამცირე.','None of these pushes that much air through this furnace with a reserve. Blow less.')}
+function chart(){const s=$('chart'),w=s.clientWidth,h=46;if(!w||!B)return;const X=x=>x/B.t*w,mx=14.5,Y=g=>h-4-(h-20)*g/mx,rs=B.rows;let d=`M0 ${h-4}`;rs.forEach((r,i)=>{const a=X(r.t),b=X(i<rs.length-1?rs[i+1].t:B.t);d+=`L${a.toFixed(1)} ${Y(r.gas).toFixed(1)}L${b.toFixed(1)} ${Y(r.gas).toFixed(1)}`});
+  s.innerHTML=`<path d="${d}L${w} ${h-4}Z" fill="#d63a22" opacity=".22"/><path d="${rs.map((r,i)=>(i?'L':'M')+X(r.t).toFixed(1)+' '+(h-4-(h-20)*r.m).toFixed(1)).join('')}" fill="none" stroke="#1f7fd6" stroke-width="2"/><text x="0" y="12">${L('წითელი: გაზი საათში, ლურჯი: წყალი მცენარეში','Red: gas per hour, blue: water left in the herb')}</text>`}
+function texts(){
+  document.documentElement.lang=lang;document.title=t('title');document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=lang==='ka'?'EN':'ქართ';
+  $('plan').innerHTML=[['steps',L('სამი ეტაპი','Three stages')],['fix',L('ერთი ციფრი','One share')],['auto',L('ავტომატი','Automatic')]].map(([k,v])=>`<button type="button" data-plan="${k}">${v}</button>`).join('');
+  $('metric').innerHTML=[['all',L('ყველა','All')],['p',L('წნევა','Pressure')],['v',L('სიჩქარე','Speed')],['T',L('ტემპერატურა','Temperature')]].map(([k,v])=>`<button type="button" data-metric="${k}">${v}</button>`).join('');
+  $('steps').innerHTML=STEPS().map((s,i)=>`<li><button type="button" data-s="${i}"><b>${i+1}</b><span>${s[0]}</span></button></li>`).join('');
+  $('tog').innerHTML=Object.entries({air:L('ჰაერი','Air'),names:L('წარწერები','Labels'),cut:L('ღუმელი გაჭრილი','Furnace cut open'),box:L('ყუთი გახსნილი','Box opened'),shed:L('შენობა','Building'),play:L('მოძრაობა','Motion')}).map(([k,v])=>`<button type="button" data-g="${k}">${v}</button>`).join('');
+  $('notes').innerHTML=NOTES().map(n=>`<p class="note">${n}</p>`).join('');fill();panel();calc()}
+function panel(){
+  document.querySelectorAll('[data-metric]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.metric===S.metric));
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===S.step));
+  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.g]));
+  $('play').innerHTML=S.run?'<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>':'<svg viewBox="0 0 20 20"><path d="M5 2l13 8-13 8z"/></svg>';$('play').setAttribute('aria-label',S.run?L('გაჩერება','Stop'):L('შრობის გაშვება','Run the drying'));
+  const s=S.step;$('cap').hidden=s<0;if(s>=0){const x=STEPS()[s];$('capT').textContent=(s+1)+'. '+x[0];$('capB').textContent=x[1]}
+  scaleBox();labelsDirty=true}
+/* colour ramps for the moving air */
+const RAMP={p:[[-1,'#1f7fd6'],[0,'#7f9099'],[.35,'#e0a020'],[1,'#b3261e']],v:[[0,'#2b8a6e'],[.5,'#e0a020'],[1,'#b3261e']],T:[[0,'#1f7fd6'],[.5,'#e0a020'],[1,'#d02a18']]};
+const lim=()=>{if(!R)return[0,1];const p=R.n.p;return S.metric==='p'?[p.in,p.A1]:S.metric==='v'?[0,20]:[V0.to,Math.max(R.Ts,V0.to+5)]};
+function scaleBox(){const e=$('scale');e.hidden=S.metric==='all';if(e.hidden||!R)return;const[a,b]=lim(),u=S.metric==='p'?U().pa:S.metric==='v'?U().ms:' °C';e.firstElementChild.style.background='linear-gradient(90deg,'+RAMP[S.metric].map(x=>x[1]).join(',')+')';$('scA').textContent=(S.metric==='p'?pa(a):n0(a))+u;$('scB').textContent=(S.metric==='p'?pa(b):n0(b))+u}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.plan){V0.plan=d.plan;save();calc()}
+  else if(d.cmp){const x=CMP[+d.cmp];V0.plan=x.m;if(x.m==='fix'){V0.r=x.r;$('r').value=x.r}save();calc()}
+  else if(d.metric){S.metric=d.metric;panel()}
+  else if(d.s!==undefined){const i=+d.s;S.step=S.step===i?-1:i;fly(S.step<0?home():CAMS[i]);panel()}
+  else if(d.g){S[d.g]=!S[d.g];panel();apply()}
+  else if(b.id==='play'){S.run=!S.run;if(S.run&&V0.time>.995)V0.time=0;panel()}
+  else if(b.id==='home'){S.step=-1;fly(home());panel()}
+  else if(b.id==='reset'){V0={...DEF};fill();save();calc()}
+  else if(b.id==='lang'){lang=lang==='ka'?'en':'ka';try{localStorage.setItem('dry3d-lang',lang)}catch(e){}texts()}});
+document.addEventListener('input',e=>{const k=e.target.id;
+  if(k==='time'){V0.time=e.target.value/1000;S.run=false;save();moment();panel();return}
+  if(SEL.includes(k)){V0[k]=e.target.value;if(k==='crop'){V0.mc=CROPS[V0.crop][5];$('mc').value=V0.mc}}
+  else if(NUM.includes(k)){const x=parseFloat(e.target.value);if(!isFinite(x)||x<0&&k!=='to')return;V0[k]=x;if(k==='rh')V0.rhA=0}else return;
+  save();calc();scaleBox()});
+let fly=()=>{},apply=()=>{},home=()=>null,CAMS=[];
+texts();
+{const h=self.claude&&self.claude.hot;if(h){h.snapshot&&h.snapshot(()=>({v:V0}));h.ready&&h.ready(d=>{if(d&&d.v){V0={...DEF,...d.v};fill();calc()}})}}
+const roC=new ResizeObserver(chart);roC.observe($('chart'));
+
+/* ---------------------------------------------------------------- scene */
+let renderer=null;
+try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){$('fail').style.display='grid'}
+if(renderer){
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),wrap=$('view');
+renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0xe9eef0,1);
+wrap.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,80);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=2;ctl.maxDistance=30;ctl.maxPolarAngle=Math.PI/2-.02;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa8ad,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-5,9,-6);scene.add(sun);
+const sun2=new THREE.DirectionalLight(0xffffff,.22);sun2.position.set(6,4,7);scene.add(sun2);
+
+const W={L:6,D:4,H:2.6,mesh:.6,bed:.3,FX:-3.1,AX:.891,Z0:-.25,FAN:-5.2,FY:.58,EX:-1.3,DZ:-1.2,DY:2.25,roof:3.6,wall:-2.9,R:.25};
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.62,metalness:.15,...o});
+const add=(g,m,p,par=scene)=>{const x=new THREE.Mesh(g,m);if(p)x.position.copy(p);par.add(x);return x};
+const box=(x0,x1,y0,y1,z0,z1,m,par)=>add(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m,V((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),par);
+const edges=(mesh,c,op=.6)=>{const l=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:c,transparent:true,opacity:op}));mesh.add(l);return mesh};
+const mDuct=std(0x9fb3bd,{transparent:true,opacity:.36,side:THREE.DoubleSide,depthWrite:false,roughness:.4}),
+ mRing=std(0x71858f,{metalness:.35}),mDark=std(0x2b3942),mSteel=std(0x8b9aa2),mPanel=std(0xf4f6f6,{roughness:.8}),
+ mGhost=std(0xffffff,{transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide}),
+ mRed=std(0xb8392c),mBlue=std(0x1f7fd6),mYel=std(0xe5a91a),mConc=std(0xcfd3d2,{roughness:.95});
+
+/* ground */
+const fl=add(new THREE.PlaneGeometry(40,30),std(0xdde3e3,{roughness:1}),V(0,-.012,0));fl.rotation.x=-Math.PI/2;
+box(-6.4,7.2,-.01,0,W.wall,3,mConc);
+const shed=new THREE.Group();scene.add(shed);
+edges(box(-6.4,7.2,0,W.roof,W.wall-.06,W.wall,mGhost,shed),0x7d8f98,.7);
+edges(box(-6.6,7.4,W.roof,W.roof+.05,W.wall-.3,3.1,mGhost,shed),0x7d8f98,.7);
+
+/* dryer box: far wall, both ends, floor stay; near wall and ceiling lift off */
+const far=new THREE.Group(),lid=new THREE.Group();scene.add(far,lid);
+const seam=(x0,x1,y0,y1,z0,z1,m,g)=>edges(box(x0,x1,y0,y1,z0,z1,m,g),0xaab6bb,.8);
+for(let i=0;i<6;i++){seam(i,i+1,0,W.H,2,2.08,mPanel,far);seam(i,i+1,0,W.H,-2.08,-2,mPanel,lid);seam(i,i+1,W.H,W.H+.08,-2.08,2.08,mPanel,lid)}
+/* end wall with the hot air slot (z -1..1, y .09...51) and the return hole */
+{const s=new THREE.Shape([[-2.08,0],[2.08,0],[2.08,W.H],[-2.08,W.H]].map(p=>new THREE.Vector2(...p)));
+ s.holes.push(new THREE.Path([[-1,.09],[-1,.51],[1,.51],[1,.09]].map(p=>new THREE.Vector2(...p))));
+ const h=new THREE.Path();h.absarc(-W.DZ,W.DY,W.R,0,Math.PI*2,true);s.holes.push(h);
+ const g=new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:false,curveSegments:32});
+ const m=add(g,mPanel,V(-.08,0,0),far);m.rotation.y=Math.PI/2;edges(m,0xaab6bb,.8)}
+box(6,6.08,0,W.H,-2.08,-.6,mPanel,far);box(6,6.08,0,W.H,.6,2.08,mPanel,far);box(6,6.08,2.15,W.H,-.6,.6,mPanel,far);box(6,6.08,0,.6,-.6,.6,mPanel,far);
+{const d=new THREE.Group();d.position.set(6.08,0,.6);d.rotation.y=.9;scene.add(d);edges(box(-.06,0,.6,2.15,-1.2,0,std(0xdfe6e8),d),0x7d8f98);box(0,.05,1.3,1.5,-1.12,-1.06,mDark,d)}
+const ghostBox=edges(box(0,W.L,0,W.H,-2,2,mGhost),0x7d8f98,.55);
+/* mesh floor on its frame */
+for(const z of [-1.92,-.96,0,.96,1.92]){box(0.04,5.96,.48,.56,z-.04,z+.04,mSteel);for(const x of [.4,2.4,4.2,5.8])box(x-.04,x+.04,0,.48,z-.04,z+.04,mSteel)}
+{const pts=[];for(let x=0;x<=6.001;x+=.1)pts.push(V(x,W.mesh,-2),V(x,W.mesh,2));for(let z=-2;z<=2.001;z+=.1)pts.push(V(0,W.mesh,z),V(6,W.mesh,z));
+ scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x56666f,transparent:true,opacity:.55})));
+ edges(box(0,6,.56,W.mesh,-2,-1.96,mSteel),0x56666f)}
+/* herb layer: the group is stretched to the real depth and browns as it dries */
+const herb=new THREE.Group();herb.position.y=W.mesh;scene.add(herb);const mLeaf=std(0xffffff,{roughness:.9}),mBed=std(0x5c8040,{transparent:true,opacity:.5,depthWrite:false});
+{const g=new THREE.SphereGeometry(.075,5,3);g.scale(1,.22,.5);const N=2600,m=new THREE.InstancedMesh(g,mLeaf,N),o=new THREE.Object3D(),c=new THREE.Color();
+ for(let i=0;i<N;i++){o.position.set(.05+Math.random()*5.9,(.03+Math.pow(Math.random(),.6)*W.bed),-1.96+Math.random()*3.92);o.rotation.set(Math.random()*1.2-.6,Math.random()*6.3,Math.random()*1.2-.6);o.scale.setScalar(.7+Math.random()*.8);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setHSL(.24+Math.random()*.07,.42,.27+Math.random()*.17))}
+ herb.add(m);box(.02,5.98,.01,W.bed-.05,-1.95,1.95,mBed,herb)}
+
+/* ducts */
+const bend=(pts,r=.4,n=9)=>{const o=[pts[0]];for(let i=1;i<pts.length-1;i++){const p=pts[i],a=pts[i-1].clone().sub(p),b=pts[i+1].clone().sub(p);
+  const ra=Math.min(r,a.length()*.49),rb=Math.min(r,b.length()*.49),A=p.clone().add(a.setLength(ra)),B=p.clone().add(b.setLength(rb));
+  for(let k=0;k<=n;k++){const u=k/n;o.push(A.clone().multiplyScalar((1-u)*(1-u)).add(p.clone().multiplyScalar(2*u*(1-u))).add(B.clone().multiplyScalar(u*u)))}}
+  o.push(pts[pts.length-1]);const q=[];for(let i=0;i<o.length-1;i++){const d=o[i].distanceTo(o[i+1]),k=Math.max(1,Math.round(d/.1));for(let j=0;j<k;j++)q.push(o[i].clone().lerp(o[i+1],j/k))}q.push(o[o.length-1]);return q};
+const pipe=(pts,r=W.R,m=mDuct)=>{const c=new THREE.CatmullRomCurve3(bend(pts));add(new THREE.TubeGeometry(c,Math.ceil(c.getLength()/.07),r,28,false),m);return c};
+const collar=(p,axis,r=W.R,m=mRing)=>{const g=new THREE.TorusGeometry(r+.008,.014,8,36),x=add(g,m,p);if(axis==='x')x.rotation.y=Math.PI/2;if(axis==='y')x.rotation.x=Math.PI/2;return x};
+const loft=(secs,m=mDuct)=>{const n=40,pos=[],idx=[];secs.forEach(([x,y,z,w,h,e])=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=1+e*(1/Math.max(Math.abs(c),Math.abs(s))-1);pos.push(x,y+h/2*s*k,z+w/2*c*k)}});
+  for(let j=0;j<secs.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;idx.push(a,b,a+n,b,b+n,a+n)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return add(g,m)};
+const {FX,AX,Z0,FAN,FY,EX,DZ,DY,R}=W,cold=FX-.7,hot=FX+.7;
+pipe([V(-.02,DY,DZ),V(FAN,DY,DZ),V(FAN,FY,DZ)]);
+pipe([V(EX,DY,DZ),V(EX,4.7,DZ)]);
+pipe([V(FAN,FY,W.wall-.5),V(FAN,FY,-.22)]);
+[[-.1,DY,DZ,'x'],[EX+.42,DY,DZ,'x'],[EX-.42,DY,DZ,'x'],[-4.7,DY,DZ,'x'],[FAN,1.75,DZ,'y'],[FAN,1.02,DZ,'y'],[EX,2.68,DZ,'y'],[EX,W.roof+.06,DZ,'y'],[EX,4.7,DZ,'y'],[FAN,FY,W.wall-.5,'z'],[FAN,FY,W.wall,'z'],[FAN,FY,-1.7,'z'],[FAN,FY,-.75,'z'],[FAN,FY,-.24,'z']].forEach(p=>collar(V(p[0],p[1],p[2]),p[3]));
+/* cap over the exhaust, mesh on the fresh air mouth */
+{const c=add(new THREE.ConeGeometry(.42,.2,32,1,true),std(0x71858f,{side:THREE.DoubleSide}),V(EX,5.06,DZ));for(const a of [0,2.1,4.2])box(EX+Math.cos(a)*.24-.01,EX+Math.cos(a)*.24+.01,4.7,5,DZ+Math.sin(a)*.24-.01,DZ+Math.sin(a)*.24+.01,mRing);
+ const p=[];for(let i=-.2;i<=.21;i+=.08){const k=Math.sqrt(R*R-i*i);p.push(V(FAN+i,FY-k,W.wall-.5),V(FAN+i,FY+k,W.wall-.5),V(FAN-k,FY+i,W.wall-.5),V(FAN+k,FY+i,W.wall-.5))}
+ scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:0x1f7fd6})))}
+/* mesh cage over the outlet, inside the box: 1.9 m2 */
+{const x1=.5,y0=1.97,y1=2.53,z0=DZ-.6,z1=DZ+.6,p=[],st=.06;
+ for(let y=y0;y<=y1;y+=st)p.push(V(x1,y,z0),V(x1,y,z1),V(0,y,z0),V(x1,y,z0),V(0,y,z1),V(x1,y,z1));
+ for(let z=z0;z<=z1+.001;z+=st)p.push(V(x1,y0,z),V(x1,y1,z),V(0,y0,z),V(x1,y0,z));
+ for(let x=0;x<=x1;x+=st)p.push(V(x,y0,z0),V(x,y0,z1),V(x,y0,z0),V(x,y1,z0),V(x,y0,z1),V(x,y1,z1));
+ scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:0x33474f,transparent:true,opacity:.75})));
+ edges(box(0,x1,y0,y1,z0,z1,new THREE.MeshBasicMaterial({visible:false})),0x17262f,1)}
+/* transitions */
+loft([[FAN+.6,AX,0,.42,.42,1],[cold-.08,AX,0,.35,.4,1]]);
+loft([[FAN+.52,AX,0,.44,.44,1],[FAN+.62,AX,0,.44,.44,1]],std(0x3c4a52,{side:THREE.DoubleSide}));
+{const s=[[hot,AX,0,.35,.4,1],[hot+.5,AX,0,.5,.5,0]];for(let i=1;i<=10;i++){const u=i/10,k=u*u*(3-2*u);s.push([hot+.5+u*1.05,AX+(.3-AX)*k,0,.5,.5,0])}s.push([-.72,.3,0,.6,.48,.2],[-.02,.3,0,2,.42,1]);loft(s)}
+
+/* flaps */
+const flap=(p,axis)=>{const g=new THREE.Group();g.position.copy(p);if(axis==='x')g.rotation.z=Math.PI/2;scene.add(g);const d=new THREE.Group();g.add(d);
+ add(new THREE.CylinderGeometry(R-.012,R-.012,.022,36),std(0xe5a91a,{roughness:.5}),null,d);const r=add(new THREE.CylinderGeometry(.013,.013,.72,10),mDark,null,d);r.rotation.x=Math.PI/2;return d};
+const flA=flap(V(EX,3.05,DZ),'y'),flB=flap(V(-2.25,DY,DZ),'x');flB.rotation.z=Math.PI/2;
+box(EX-.1,EX+.1,2.95,3.17,DZ-.5,DZ-.33,mRed);box(EX-.05,EX+.05,3.17,3.2,DZ-.45,DZ-.38,mDark);
+box(-2.27,-2.23,DY,DY+.3,DZ-.38,DZ-.35,mYel);add(new THREE.SphereGeometry(.035,14,10),mDark,V(-2.25,DY+.32,DZ-.365));
+collar(V(EX,3.05,DZ),'y');collar(V(-2.25,DY,DZ),'x');
+/* sensor, panel, cables */
+add(new THREE.CylinderGeometry(.022,.022,.3,12),mBlue,V(-.5,DY+.24,DZ));add(new THREE.CylinderGeometry(.045,.045,.09,16),mBlue,V(-.5,DY+.42,DZ));
+edges(box(-.3,-.08,1.1,1.75,1.2,1.75,std(0xe4e9ea)),0x51626d);box(-.31,-.3,1.45,1.62,1.32,1.55,mDark);
+{const wire=(a,c)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bend(a,.1)),60,.011,6),c);
+ wire([V(-.5,DY+.46,DZ),V(-.5,2.85,DZ),V(-.5,2.85,1.45),V(-.18,2.85,1.45),V(-.18,1.75,1.45)],mBlue);
+ wire([V(EX,3.06,DZ-.33),V(EX+.4,3.06,DZ-.33),V(EX+.4,2.95,1.5),V(-.22,2.95,1.5),V(-.22,1.75,1.5)],mRed)}
+
+/* fan: spiral casing, wheel, motor */
+{const f=new THREE.Group();f.position.set(FAN,FY,0);scene.add(f);const s=new THREE.Shape(),n=48;
+ for(let i=0;i<=n;i++){const u=i/n,a=(45-315*u)*Math.PI/180,r=.36+.16*u;i?s.lineTo(r*Math.cos(a),r*Math.sin(a)):s.moveTo(r*Math.cos(a),r*Math.sin(a))}
+ s.lineTo(.6,.521);s.lineTo(.6,.101);
+ const m=add(new THREE.ExtrudeGeometry(s,{depth:.42,bevelEnabled:false}),std(0x2f6d84,{transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide}),V(0,0,-.21),f);edges(m,0x1c4a5b,.35);
+ var wheel=new THREE.Group();f.add(wheel);const pl=add(new THREE.CylinderGeometry(.27,.27,.012,40),mSteel,V(0,0,.13),wheel);pl.rotation.x=Math.PI/2;
+ for(let i=0;i<10;i++){const b=new THREE.Group();b.rotation.z=i*Math.PI/5;wheel.add(b);const x=add(new THREE.BoxGeometry(.16,.012,.24),std(0xd6dee1),V(.195,0,0),b);x.rotation.z=.75}
+ const sf=add(new THREE.CylinderGeometry(.03,.03,.16,14),mDark,V(FAN,FY,.27));sf.rotation.x=Math.PI/2;const mo=add(new THREE.CylinderGeometry(.16,.16,.46,28),std(0x3e7f52),V(FAN,FY,.57));mo.rotation.x=Math.PI/2;const mc=add(new THREE.CylinderGeometry(.165,.165,.07,28),mDark,V(FAN,FY,.83));mc.rotation.x=Math.PI/2;
+ box(FAN-.06,FAN+.06,FY+.15,FY+.24,.45,.65,mDark);box(FAN-.2,FAN+.2,.06,.4,.38,.78,mSteel);
+ for(const z of [-.2,.2])box(FAN-.32,FAN+.32,0,.12,z-.03,z+.03,mDark)}
+
+/* furnace, from drawing WRF10-0, openings and rear pipes as on P1 of 2026-12-26; local x runs along world z, local -z faces the dryer */
+const F=new THREE.Group();F.position.set(FX,AX,Z0);F.rotation.y=-Math.PI/2;scene.add(F);
+const clipM=[],pY=new THREE.Plane(V(0,-1,0),AX),pX=new THREE.Plane(V(1,0,0),-FX);
+const sh=(c,r=.62)=>{const m=std(c,{roughness:r,side:THREE.DoubleSide,clipIntersection:true});clipM.push(m);return m};
+const mCase=sh(0x3f7288),mO=sh(0x8d9296),mI=sh(0xa39a90),mFire=sh(0xb4673c,.75),mP=sh(0x6c7b85),mIns=sh(0xcdbb9c,.9);
+const tube=(r,a,b,m)=>{const x=add(new THREE.CylinderGeometry(r,r,b-a,64,1,true),m,V((a+b)/2,0,0),F);x.rotation.z=Math.PI/2;return x};
+const disc=(a,b,x,m)=>{const q=add(a?new THREE.RingGeometry(a,b,64):new THREE.CircleGeometry(b,64),m,V(x,0,0),F);q.rotation.y=Math.PI/2};
+tube(.6,0,2.25,mCase);disc(0,.6,2.25,mCase);disc(.09,.62,0,mCase);tube(.5,0,2.054,mO);tube(.4,0,1.852,mI);
+const holed=(b,x,m)=>{const s=new THREE.Shape();s.absarc(0,0,b,0,Math.PI*2);const hole=(cx,cy,q)=>{const p=new THREE.Path();p.absarc(cx,cy,q,0,Math.PI*2,true);s.holes.push(p)};hole(0,0,.1365);for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])hole(a*PC,c*PC,.09);const q=add(new THREE.ShapeGeometry(s,40),m,V(x,0,0),F);q.rotation.y=Math.PI/2};
+const PC=.268;holed(.5,2.054,mO);holed(.4,1.852,mI);const newP=sh(0x2f8f6b);for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=tube(.09,1.832,2.08,newP);p.position.y=a*PC;p.position.z=c*PC}
+tube(.3,0,1.656,mFire);disc(0,.3,1.656,mFire);tube(.1365,1.832,2.08,mP);
+for(const d of [45,135,225,315]){const a=d*Math.PI/180,p=tube(.05,1.63,1.878,mP);p.position.y=.218*Math.sin(a);p.position.z=.218*Math.cos(a)}
+const ins=add(new THREE.CylinderGeometry(.5,.5,.08,64),mIns,V(-.04,0,0),F);ins.rotation.z=Math.PI/2;
+/* 350 x 400 openings */
+loft([[cold-.08,AX,0,.35,.4,1],[FX-.4,AX,0,.35,.4,1]]);loft([[FX+.38,AX,0,.35,.4,1],[hot,AX,0,.35,.4,1]]);
+for(const x of [cold-.08,hot]){const s=new THREE.Shape([[-.225,-.25],[.225,-.25],[.225,.25],[-.225,.25]].map(p=>new THREE.Vector2(...p)));s.holes.push(new THREE.Path([[-.175,-.2],[-.175,.2],[.175,.2],[.175,-.2]].map(p=>new THREE.Vector2(...p))));
+ const m=add(new THREE.ShapeGeometry(s),std(0x51707d,{side:THREE.DoubleSide}),V(x,AX,0));m.rotation.y=Math.PI/2}
+const caps=[new THREE.Group(),new THREE.Group()];F.add(...caps);
+[[0,1.656,0,.3,0xe8962a],[0,1.656,.3,.4,0xe0432a],[1.656,1.852,0,.4,0xe0432a],[0,1.852,.4,.5,0x6f6a64],[1.852,2.054,.1365,.178,0x6f6a64],[1.852,2.054,.178,.358,0x8c9bd6],[1.852,2.054,.358,.5,0x6f6a64],[0,2.054,.5,.6,0x8c9bd6],[2.054,2.25,0,.6,0x8c9bd6],[1.852,2.054,0,.1365,0x8c9bd6]].forEach(([a,b,c,d,k])=>{
+ const m=()=>new THREE.MeshBasicMaterial({color:k,transparent:true,opacity:.36,side:THREE.DoubleSide,depthWrite:false}),g=new THREE.PlaneGeometry(b-a,d-c);
+ add(g,m(),V((a+b)/2,(c+d)/2,0),caps[0]);const y=add(g,m(),V((a+b)/2,0,(c+d)/2),caps[1]);y.rotation.x=-Math.PI/2});
+/* legs, frame, burner, flue */
+for(const x of [.525,1.725])for(const z of [.38,-.38])box(x-.075,x+.075,-.72,-.46,z-.04,z+.04,mDark,F);
+for(const z of [.41,-.41])box(.176,2.076,-.841,-.721,z-.04,z+.04,mDark,F);for(const x of [.216,2.036])box(x-.04,x+.04,-.841,-.721,-.45,.45,mDark,F);box(.077,2.177,-.889,-.841,-.59,.59,mConc,F);
+{const b=add(new THREE.CylinderGeometry(.07,.07,.21,28),mDark,V(-.085,0,0),F);b.rotation.z=Math.PI/2;box(-.475,-.195,-.15,.09,-.13,.13,mRed,F);add(new THREE.CylinderGeometry(.07,.07,.15,24),mDark,V(-.36,.165,0),F);
+ const gas=new THREE.CatmullRomCurve3(bend([V(FX+.05,.75,-.78),V(FX+.05,.75,-1.6),V(FX+.05,.06,-1.6),V(FX+.05,.06,W.wall)],.08));add(new THREE.TubeGeometry(gas,60,.022,8),mYel)}
+const flueM=std(0x8d8780,{transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false}),FZ=Z0+.162;
+const chim=add(new THREE.CylinderGeometry(.1095,.1095,5.7-AX-.5,32,1,true),flueM,V(FX,(5.7+AX+.5)/2,FZ));
+[1.6,2.7,W.roof+.06,5.7].forEach(y=>collar(V(FX,y,FZ),'y',.11));add(new THREE.ConeGeometry(.22,.13,28,1,true),std(0x71858f,{side:THREE.DoubleSide}),V(FX,5.92,FZ));
+const flames=[[.13,.95,.525,0xf0a03a,.55],[.07,.6,.35,0xffd97e,.8]].map(([r,h,x,c,o])=>{const f=add(new THREE.ConeGeometry(r,h,26),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}),V(x,0,0),F);f.rotation.z=-Math.PI/2;return f});
+
+/* ---------------------------------------------------------------- flow paths
+   Each path is resampled to points; r(u) is how far particles spread from the centre line. */
+const N=90,path=(pts,dur,r,curve)=>{const c=curve?new THREE.CatmullRomCurve3(pts,false,'catmullrom',.3):new THREE.CatmullRomCurve3(bend(pts,.3));c.arcLengthDivisions=400;return{p:c.getSpacedPoints(N),dur,r}};
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const J=V(FAN,FY,-.7);
+const swirl=[J.clone(),V(FAN,FY,-.35),V(FAN,FY,-.12)];for(let i=0;i<=26;i++){const u=i/26,a=(90+540*(1-u))*Math.PI/180,r=.06+.29*Math.pow(u,.8);swirl.push(V(FAN+r*Math.cos(a),FY+r*Math.sin(a),-.1+.12*Math.sin(u*3)))}swirl.push(V(FAN+.3,AX+.01,0),V(FAN+.7,AX,0),V(cold-.1,AX,0));
+const local=(x,rho,th)=>V(FX-rho*Math.cos(th),AX+rho*Math.sin(th),Z0+x);
+const furn=[];for(let i=0;i<14;i++){const th=-Math.PI+(i+.5)*2*Math.PI/14,e=th>=0?Math.PI:-Math.PI,p=[V(cold-.1,AX,0),V(FX-.62,AX+.05*Math.sin(th),0)];
+ for(const s of [.3,.65,1])p.push(local(.3+.12*s,.55,th*s));
+ p.push(local(.9,.55,th),local(1.6,.55,th),local(2.02,.55,th));
+ if(i%3===0)p.push(local(2.15,.42,th),local(2.16,.2,th),local(2.12,.07,th),local(1.95,.05,th),local(1.84,.07,th),local(1.76,.2,th),local(1.74,.33,th));
+ else{const q=Math.round(th/(Math.PI/2))*Math.PI/2;p.push(local(2.15,.4,(th+q)/2),local(2.1,.268,q),local(1.95,.268,q),local(1.83,.268,q),local(1.76,.31,(th+q)/2))}
+ p.push(local(1.5,.35,th),local(.9,.35,th),local(.45,.35,th));
+ for(const s of [.4,.8])p.push(local(.45-.15*s,.35,th+(e-th)*s));p.push(V(FX+.42,AX,0),V(hot,AX,0));
+ furn.push(path(p,3.6,u=>.17*(1-sm(0,.06,u))+.17*sm(.94,1,u),true))}
+const boxP=[];for(let a=0;a<14;a++)for(let b=0;b<8;b++){const x=.25+a*5.5/13,z=-1.75+b*.5,k=.12+.3*Math.min(1,x/3);
+ boxP.push(path([V(-.72,.3,0),V(-.05,.3,z*.42),V(x*.35+.05,.27,z*.75),V(x*.85,.27,z),V(x,.42,z),V(x+.02,.75,z),V(x,1.25,z),V(x*.92,1.75,z*.95),V(x*.6+.25,DY-.12,z*.55+DZ*.45),V(.35,DY,DZ+(z-DZ)*.12),V(-.05,DY,DZ)],5+x*.45,u=>.15*(1-sm(0,.1,u))+.05*sm(.1,.2,u)+.12*sm(.88,1,u),true))}
+const duct=u=>.18,P={
+ fan:[path(swirl,2.4,u=>.18-.12*sm(.1,.3,u)+.1*sm(.85,1,u),true)],furn,
+ hot:[path([V(hot,AX,0),V(hot+.5,AX,0),V(-1.4,.6,0),V(-.95,.32,0),V(-.72,.3,0)],1.2,duct,true)],box:boxP,
+ exit:[path([V(-.05,DY,DZ),V(EX+.35,DY,DZ)],.7,duct)],
+ out:[path([V(EX+.35,DY,DZ),V(EX,DY,DZ),V(EX,4.75,DZ),V(EX-.5,5.6,DZ-.2)],2.2,u=>.18+.25*sm(.8,1,u))],
+ ret:[path([V(EX+.35,DY,DZ),V(FAN,DY,DZ),V(FAN,FY,DZ),J],2.9,duct)],
+ fresh:[path([V(FAN-.1,FY,W.wall-1.5),V(FAN,FY,W.wall-.5),J],1.9,u=>.18+.3*(1-sm(0,.35,u)))]};
+const NEXT={fan:'furn',furn:'hot',hot:'box',box:'exit',ret:'fan',fresh:'fan'};
+const C={fresh:new THREE.Color(0x1f7fd6),hot:new THREE.Color(0xe0432a),wet:new THREE.Color(0x8445b5)};
+const small=innerWidth<861,LOOP=small?650:1000,TOTAL=LOOP+190;
+const cone=new THREE.ConeGeometry(.03,.12,6);const airM=new THREE.InstancedMesh(cone,new THREE.MeshBasicMaterial({color:0xffffff}),TOTAL);airM.frustumCulled=false;scene.add(airM);
+const parts=[],idle=[];
+const vec=()=>{const a=Math.random()*6.283,z=Math.random()*2-1,q=Math.sqrt(1-z*z);return V(q*Math.cos(a),z,q*Math.sin(a)).multiplyScalar(Math.sqrt(Math.random()))};
+const enter=(p,s,u=0)=>{p.s=s;p.k=Math.floor(Math.random()*P[s].length);p.u=u};
+{const w=Object.entries({fan:2.4,furn:3.6,hot:1.2,box:6.3,exit:.7,ret:2.9*.6,fresh:1.9*.4}),sum=w.reduce((a,x)=>a+x[1],0);
+ for(let i=0;i<TOTAL;i++){const p={v:vec(),c:new THREE.Color(),o:C.wet.clone(),s:null,k:0,u:0};parts.push(p);if(i<LOOP){let r=Math.random()*sum,s='fan';for(const [k,x] of w){if((r-=x)<0){s=k;break}}enter(p,s,Math.random());if(s==='fresh'||(s==='fan'&&Math.random()<.4))p.o.copy(C.fresh)}else idle.push(p)}}
+let bedH=.3,G2=null;const ramps={};for(const k in RAMP)ramps[k]=RAMP[k].map(([a,c])=>[a,new THREE.Color(c)]);
+const ramp=(c,k,x)=>{const a=ramps[k];x=Math.max(a[0][0],Math.min(1,x));for(let i=1;i<a.length;i++)if(x<=a[i][0]){const u=(x-a[i-1][0])/(a[i][0]-a[i-1][0]);return c.copy(a[i-1][1]).lerp(a[i][1],u)}return c.copy(a[a.length-1][1])};
+/* value along each segment: [position 0..1, value] */
+function profiles(){const X=cur(),m=S.metric;if(!X||m==='all'){G2=null;return}const{p,vel:v}=X.n,To=V0.to,Tm=X.Tm,Ts=X.Ts,Tx=X.Tx,d=Ts-Tm;
+ G2=m==='p'?{fresh:[[0,0],[1,p.C]],fan:[[0,p.in],[.12,p.in],[.95,p.A1],[1,p.A1]],furn:[[0,p.A1],[.4,p.ring1],[.62,p.pas],[.9,p.ring2],[1,p.A3]],hot:[[0,p.A3],[1,p.under]],box:[[0,p.under],[1,p.over]],exit:[[0,p.over],[1,p.fork]],out:[[0,p.fork],[1,0]],ret:[[0,p.fork],[1,p.J]]}
+ :m==='v'?{fresh:[[0,0],[.35,v.C],[1,v.C]],fan:[[0,v.in],[1,v.A1]],furn:[[0,v.A1],[.15,v.ring1],[.42,v.ring1],[.5,v.pas],[.58,v.pas],[.66,v.ring2],[.9,v.ring2],[1,v.A3]],hot:[[0,v.duct],[1,v.duct]],box:[[0,v.duct],[.12,v.herb],[.85,v.herb],[1,v.exit]],exit:[[0,v.exit],[1,v.exit]],out:[[0,v.A],[1,v.A]],ret:[[0,v.B],[1,v.B]]}
+ :{fresh:[[0,To],[1,To]],fan:[[0,Tm],[1,Tm]],furn:[[0,Tm],[.45,Tm+.25*d],[.62,Tm+.35*d],[1,Ts]],hot:[[0,Ts],[1,Ts]],box:[[0,Ts],[1,Tx]],exit:[[0,Tx],[1,Tx]],out:[[0,Tx],[1,Tx]],ret:[[0,Tx],[1,Tx]]}}
+const at=(a,u)=>{for(let i=1;i<a.length;i++)if(u<=a[i][0]){const w=(u-a[i-1][0])/(a[i][0]-a[i-1][0]||1);return a[i-1][1]+(a[i][1]-a[i-1][1])*w}return a[a.length-1][1]};
+const norm=x=>{const[a,b]=lim();return S.metric==='p'?(x<0?x/Math.max(20,-a):x/b):(x-a)/(b-a)};
+const d0=new THREE.Object3D(),q0=V(0,1,0),pos=V(0,0,0),tan=V(0,0,0),off=V(0,0,0),mixC=new THREE.Color();
+function stepAir(dt){
+ mixC.copy(C.wet).lerp(C.fresh,share);
+ for(let i=0;i<TOTAL;i++){const p=parts[i];if(!p.s){d0.scale.setScalar(0);d0.position.set(0,-9,0);d0.updateMatrix();airM.setMatrixAt(i,d0.matrix);continue}
+  let L=P[p.s][p.k];p.u+=dt/L.dur;
+  if(p.u>=1){const x=p.u-1;
+   if(p.s==='exit'){if(Math.random()<share){enter(p,'out',x);const n=idle.pop();if(n){n.o.copy(C.fresh);n.v=vec();enter(n,'fresh',Math.random()*.1)}}else{enter(p,'ret',x);p.o.copy(C.wet)}}
+   else if(p.s==='out'){p.s=null;idle.push(p);continue}
+   else enter(p,NEXT[p.s],x);
+   L=P[p.s][p.k];p.u=Math.min(p.u,.999)}
+  const f=p.u*N,j=Math.min(N-1,Math.floor(f)),a=L.p[j],b=L.p[j+1];tan.subVectors(b,a).normalize();pos.lerpVectors(a,b,f-j);
+  off.copy(p.v).addScaledVector(tan,-p.v.dot(tan)).multiplyScalar(L.r(p.u));pos.add(off);
+  const c=p.c,s=p.s;
+  if(s==='fresh')c.copy(C.fresh);else if(s==='fan')c.copy(p.o).lerp(mixC,sm(.1,.8,p.u));else if(s==='furn')c.copy(mixC).lerp(C.hot,sm(.3,.92,p.u));else if(s==='hot')c.copy(C.hot);
+  else if(s==='box')c.copy(C.hot).lerp(C.wet,sm(W.mesh-.05,W.mesh+bedH+.15,pos.y));else c.copy(C.wet);
+  if(G2&&S.metric!=='all')ramp(c,S.metric,norm(at(G2[s],s==='box'&&S.metric!=='v'?sm(W.mesh-.02,W.mesh+bedH+.02,pos.y):p.u)));
+  d0.position.copy(pos);d0.quaternion.setFromUnitVectors(q0,tan);d0.scale.setScalar(s==='box'?1.25:1);d0.updateMatrix();airM.setMatrixAt(i,d0.matrix);airM.setColorAt(i,c)}
+ airM.instanceMatrix.needsUpdate=true;if(airM.instanceColor)airM.instanceColor.needsUpdate=true}
+/* flue gas: its own ring, then straight up */
+const flueP=[];for(let j=0;j<8;j++){const ph=(j+.5)*Math.PI/4,pa=Math.round((ph-Math.PI/4)/(Math.PI/2))*(Math.PI/2)+Math.PI/4,d=((Math.PI/2-ph+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+ const p=[local(.06,.03,ph),local(.6,.1,ph),local(1.3,.18,pa),local(1.6,.218,pa),local(1.9,.218,pa),local(1.95,.32,ph),local(1.96,.45,ph),local(1.5,.45,ph),local(.9,.45,ph),local(.5,.45,ph)];
+ for(const s of [.5,1])p.push(local(.5-.338*s,.45,ph+d*s));p.push(V(FX,AX+.65,FZ+.04*Math.cos(ph)),V(FX,3,FZ+.05*Math.cos(ph)),V(FX,5.75,FZ+.05*Math.cos(ph)));flueP.push(path(p,8,()=>0,true))}
+const FN=8*16,flueI=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),FN);flueI.frustumCulled=false;scene.add(flueI);let flueT=0;
+const cFi=new THREE.Color(0xf2a030),cSm=new THREE.Color(0x4f4b47);
+function stepFlue(dt){flueT=(flueT+dt/8)%1;for(let i=0;i<FN;i++){const L=flueP[i%8],u=(flueT+Math.floor(i/8)/16+(i%8)*.03)%1,f=u*N,j=Math.min(N-1,Math.floor(f));d0.position.lerpVectors(L.p[j],L.p[j+1],f-j);d0.rotation.set(0,0,0);d0.scale.setScalar(1);d0.updateMatrix();flueI.setMatrixAt(i,d0.matrix);mixC.copy(cFi).lerp(cSm,sm(.08,.3,u));flueI.setColorAt(i,mixC)}
+ flueI.instanceMatrix.needsUpdate=true;if(flueI.instanceColor)flueI.instanceColor.needsUpdate=true}
+
+/* ---------------------------------------------------------------- labels */
+const LB=[['fan',V(FAN-.1,1.25,.1),'--ink'],['C',V(FAN,.35,W.wall-.7),'--fresh'],['in',V(FAN,FY+.25,-1),'--wet',1],['A1',V(cold-.05,AX+.28,0),'--ink'],['pas',V(FX,AX+.62,Z0+2.05),'--ink',1],['furn',V(FX,1.62,.75),'--hot'],['A3',V(hot+.12,AX+.28,0),'--hot'],
+['under',V(3.9,.3,-2),'--hot'],['herb',V(3.4,1.05,-1.5),'--herb'],['over',V(3.6,2,.6),'--wet',1],['fork',V(-.45,DY+.27,DZ),'--wet',1],['A',V(EX,3.3,DZ-.2),'--wet'],['B',V(-3,2.5,DZ-.2),'--wet'],['burn',V(FX,.5,-.85),'--flue',1]]
+.map(([k,p,c,mi])=>{const e=document.createElement('div');e.className='lb'+(mi?' minor':'');e.style.setProperty('--c',`var(${c})`);$('labels').append(e);return{k,p,e}});
+const NM=()=>({fan:L('ვენტილატორი','Fan')+' '+V0.fan,C:L('სუფთა ჰაერი C','Fresh air C'),in:L('ვენტილატორის წინ','Before the fan'),A1:L('შესასვლელი','Inlet'),pas:V0.pip==='0'?L('უკანა მილი','Rear pipe'):L('უკანა 5 მილი','5 rear pipes'),furn:L('ღუმელი','Furnace'),A3:L('გასასვლელი','Outlet'),under:L('მცენარის ქვეშ','Under the herb'),herb:L('მცენარე','Herb'),over:L('მცენარის თავზე','Above the herb'),fork:L('გაყოფასთან','At the fork'),A:'A, '+L('გარეთ','out'),B:'B, '+L('უკან','back'),burn:L('სანთურა','Burner')});
+function labelText(){const X=cur(),nm=NM(),u=U(),n=X.n,pl=Object.fromEntries(places().map(a=>[a[0],a]));
+ for(const l of LB){const e=l.e;e.textContent=nm[l.k];const ad=(x,c)=>{const s=document.createElement('small');if(c)s.className='v';s.textContent=x;e.append(s)},a=pl[l.k],m=S.metric;
+  if(l.k==='fan'){m==='p'?ad('+'+pa(n.sum)+u.pa,1):ad(h100(X.Q)+u.m3h+', '+n0(X.sp*50)+L(' ჰც',' Hz'))}
+  else if(l.k==='furn'){m==='p'||m==='all'?ad('−'+pa(n.furn)+u.pa,m==='p'):m==='T'?ad('+'+n0(X.Ts-X.Tm)+' °C',1):0}
+  else if(l.k==='herb'){m==='v'?ad(n.vel.herb.toFixed(2)+u.ms,1):m==='p'?ad('−'+pa(n.L.bed)+u.pa,1):m==='T'?ad(n0(X.Ts)+' → '+n0(X.Tx)+' °C',1):ad(n.vel.herb.toFixed(2)+u.ms+', −'+pa(n.L.bed)+u.pa)}
+  else if(l.k==='burn')ad(n1(X.gas)+u.m3h+L(' გაზი',' gas'));
+  else if(m==='all'){ad(pa(a[2])+u.pa+' · '+sp1(a[3])+u.ms+' · '+n0(a[4])+'°');if(l.k==='A')ad(h100(n.qOut)+u.m3h)}
+  else ad(m==='p'?pa(a[2])+u.pa:m==='v'?sp1(a[3])+u.ms:n0(a[4])+' °C',1);
+  l.w=e.offsetWidth;l.h=e.offsetHeight}
+ profiles();bedH=V0.kg/CROPS[V0.crop][2]/AB*(.7+.3*Math.min(1,X.m/B.rows[0].m));herb.scale.y=bedH/W.bed;const dry=1-X.m/B.rows[0].m;mLeaf.color.setRGB(1+.35*dry,1+.05*dry,1-.1*dry);mBed.color.setRGB(.36+.22*dry,.5-.03*dry,.25);
+ LB.find(l=>l.k==='herb').p.y=W.mesh+bedH+.12;labelsDirty=false}
+const pv=V(0,0,0);
+function placeLabels(){const w=wrap.clientWidth,h=wrap.clientHeight,put=[];
+ for(const l of LB){pv.copy(l.p).project(cam);l.x=(pv.x+1)/2*w-l.w/2;l.y=(1-pv.y)/2*h-l.h;l.z=pv.z}
+ for(const l of [...LB].sort((a,b)=>b.y-a.y)){let x=l.x,y=l.y;const off=!S.names||l.z>1||x<-l.w*.3||x>w-l.w*.7||y<(small?88:100)||y>h-20||!l.w;
+  if(off){l.e.style.visibility='hidden';continue}
+  x=Math.max(4,Math.min(w-l.w-4,x));
+  for(let i=0;i<5;i++){const q=put.find(b=>x<b.x+b.w+3&&x+l.w+3>b.x&&y<b.y+b.h+3&&y+l.h+3>b.y);if(!q)break;y=q.y-l.h-4}
+  if(y<(small?84:96)){l.e.style.visibility='hidden';continue}
+  put.push({x,y,w:l.w,h:l.h});l.e.style.visibility='visible';l.e.style.transform=`translate(${x}px,${y}px)`}}
+
+/* ---------------------------------------------------------------- camera, loop */
+home=()=>innerWidth<861?[V(-12.6,9.6,-14.2),V(-.9,2.5,-.5)]:[V(-10.4,7.1,-12.8),V(-.35,1.6,-.45)];
+CAMS=[[V(-8.4,2.3,-3.4),V(-4.8,.75,-.2)],[V(-6.6,3.1,2.7),V(-3.05,.8,.5)],[V(-.6,1.15,-7.2),V(2.3,.55,0)],[V(-1.4,3.7,-6.6),V(2.6,.95,0)],[V(-5.2,4.5,-5.9),V(-1.9,2.6,-1.2)],[V(-9.4,2.7,-5.9),V(-4.9,.95,-1.6)]];
+let fromP=null,fromT,toC,flyT=1;
+fly=c=>{fromP=cam.position.clone();fromT=ctl.target.clone();toC=c;flyT=0};
+ctl.addEventListener('start',()=>{flyT=1});
+apply=()=>{const p=S.cut?[pY,pX]:[];clipM.forEach(m=>{m.clippingPlanes=p;m.needsUpdate=true});caps.forEach(c=>c.visible=S.cut);lid.visible=!S.box;ghostBox.visible=S.box;shed.visible=S.shed;airM.visible=S.air};
+const size=()=>{const w=wrap.clientWidth||1,h=wrap.clientHeight||1;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?44:w/h<1.25?38:34;cam.updateProjectionMatrix();labelsDirty=true};
+const ro=new ResizeObserver(size);ro.observe(wrap);size();
+{const h=home();cam.position.copy(h[0]);ctl.target.copy(h[1]);ctl.update()}
+apply();stepAir(0);stepFlue(0);
+if(document.fonts)document.fonts.ready.then(()=>labelsDirty=true);
+let last=performance.now(),shownT=0;
+function frame(now){
+ const real=Math.min(1,Math.max(0,(now-last)/1000)),dt=Math.min(.05,real);last=now;const X=cur();
+ if(S.run){V0.time=Math.min(1,V0.time+real/28);$('time').value=V0.time*1000;if(now-shownT>90||V0.time===1){shownT=now;moment();scaleBox()}if(V0.time===1){S.run=false;save();panel()}}
+ const k=1-Math.exp(-dt*2.6);share+=(1-X.r-share)*k;angA+=(angT.a-angA)*k;angB+=(angT.b-angB)*k;
+ flA.rotation.z=(90-angA)*Math.PI/180;flB.rotation.z=(90-angB)*Math.PI/180;
+ if(S.play){const q=X.Q/1e4;stepAir(dt*q);stepFlue(dt);wheel.rotation.z-=dt*9*X.sp;const g=.45+.55*Math.min(1,X.q/QF);flames[0].scale.set(g,g*(1+.06*Math.sin(now/90)),g);flames[1].scale.set(g,g*(1+.08*Math.sin(now/70)),g)}
+ if(flyT<1){flyT=Math.min(1,flyT+real/1.5);const u=sm(0,1,flyT);cam.position.lerpVectors(fromP,toC[0],u);ctl.target.lerpVectors(fromT,toC[1],u)}
+ ctl.update();renderer.render(scene,cam);if(labelsDirty)labelText();placeLabels();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
